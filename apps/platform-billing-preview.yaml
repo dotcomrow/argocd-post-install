@@ -29,7 +29,22 @@ spec:
     path: manifests/preview
     kustomize:
       images:
-        - ghcr.io/dotcomrow/platform-billing-service@sha256:99a1af3739e1fa313f6659ac495ecb67342eb9389e83b5d25bf6c725448f4f1c
+        - ghcr.io/dotcomrow/platform-billing-service:latest
+      patches:
+        - target:
+            kind: Deployment
+            name: platform-billing-preview
+          patch: |-
+            apiVersion: apps/v1
+            kind: Deployment
+            metadata:
+              name: platform-billing-preview
+            spec:
+              template:
+                spec:
+                  containers:
+                    - name: billing
+                      imagePullPolicy: Always
   destination:
     server: https://kubernetes.default.svc
     namespace: billing-preview
