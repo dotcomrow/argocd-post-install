@@ -25,7 +25,7 @@ spec:
   project: platform-billing-preview
   source:
     repoURL: https://github.com/dotcomrow/platform-billing-service.git
-    targetRevision: 3ea3e2210f86a5bee46580f8b10f0dc71b92760a
+    targetRevision: ad4ef8c269d8ad84fba4547fb0076fd4efe45bae
     path: manifests/preview
     kustomize:
       images:
