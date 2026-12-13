@@ -1,0 +1,45 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform-google-groups
+  namespace: argocd
+spec:
+  description: Private Suncoast Google Groups membership service
+  sourceRepos:
+    - https://github.com/dotcomrow/platform-billing-service.git
+  destinations:
+    - namespace: platform-google-groups
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-google-groups
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  project: platform-google-groups
+  source:
+    repoURL: https://github.com/dotcomrow/platform-billing-service.git
+    targetRevision: prod
+    path: manifests/google-groups
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: platform-google-groups
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+    retry:
+      limit: 8
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 5m
