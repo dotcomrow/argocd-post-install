@@ -1,0 +1,58 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: openobserve-ops
+  namespace: argocd
+spec:
+  description: OpenObserve platform bootstrap
+  sourceRepos:
+    - https://github.com/dotcomrow/k8s-openobserve-ops.git
+  destinations:
+    - namespace: vault
+      server: https://kubernetes.default.svc
+    - namespace: openobserve
+      server: https://kubernetes.default.svc
+  namespaceResourceWhitelist:
+    - group: ''
+      kind: ConfigMap
+    - group: ''
+      kind: ServiceAccount
+    - group: batch
+      kind: Job
+    - group: cert-manager.io
+      kind: Certificate
+    - group: cert-manager.io
+      kind: Issuer
+    - group: networking.k8s.io
+      kind: Ingress
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: openobserve-ops
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: '3'
+spec:
+  project: openobserve-ops
+  source:
+    repoURL: https://github.com/dotcomrow/k8s-openobserve-ops.git
+    targetRevision: prod
+    path: manifests
+    kustomize: {}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: openobserve
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - PruneLast=true
+      - PrunePropagationPolicy=foreground
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
