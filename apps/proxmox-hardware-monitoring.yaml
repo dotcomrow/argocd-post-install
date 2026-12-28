@@ -1,0 +1,57 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: proxmox-hardware-monitoring
+  namespace: argocd
+spec:
+  description: Platform resources for Proxmox hardware monitoring
+  sourceRepos:
+    - https://github.com/dotcomrow/proxmox-infra-ops.git
+  destinations:
+    - namespace: vault
+      server: https://kubernetes.default.svc
+    - namespace: openobserve
+      server: https://kubernetes.default.svc
+  namespaceResourceWhitelist:
+    - group: ''
+      kind: ConfigMap
+    - group: ''
+      kind: ServiceAccount
+    - group: batch
+      kind: CronJob
+    - group: batch
+      kind: Job
+    - group: cert-manager.io
+      kind: Certificate
+    - group: cert-manager.io
+      kind: Issuer
+    - group: networking.k8s.io
+      kind: Ingress
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: proxmox-hardware-monitoring
+  namespace: argocd
+spec:
+  project: proxmox-hardware-monitoring
+  source:
+    repoURL: https://github.com/dotcomrow/proxmox-infra-ops.git
+    targetRevision: prod
+    path: config
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: openobserve
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - PruneLast=true
+      - PrunePropagationPolicy=foreground
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
