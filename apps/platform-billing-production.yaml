@@ -1,0 +1,45 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform-billing-production
+  namespace: argocd
+spec:
+  description: Suncoast production billing ingress
+  sourceRepos:
+    - https://github.com/dotcomrow/platform-billing-service.git
+  destinations:
+    - namespace: billing-production
+      server: https://kubernetes.default.svc
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-billing-production
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "4"
+spec:
+  project: platform-billing-production
+  source:
+    repoURL: https://github.com/dotcomrow/platform-billing-service.git
+    targetRevision: prod
+    path: manifests/production
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: billing-production
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - PrunePropagationPolicy=foreground
+      - PruneLast=true
+    retry:
+      limit: 8
+      backoff:
+        duration: 10s
+        factor: 2
+        maxDuration: 5m
