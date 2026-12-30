@@ -1,0 +1,72 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: platform-billing-production-vault-policy
+  namespace: vault
+  annotations:
+    argocd.argoproj.io/hook: PreSync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+spec:
+  activeDeadlineSeconds: 120
+  backoffLimit: 1
+  template:
+    metadata:
+      annotations:
+        linkerd.io/inject: disabled
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 100
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: policy
+          image: hashicorp/vault:1.21.2
+          command: ["/bin/sh", "-ec"]
+          args:
+            - |
+              export VAULT_TOKEN="$(cat /vault-bootstrap/VAULT_TOKEN)"
+              vault policy write platform-billing-production-eso - <<'HCL'
+              path "secret/data/platform-billing-production-stripe-secret-key" {
+                capabilities = ["read"]
+              }
+              path "secret/data/platform-billing-production-stripe-webhook-secret" {
+                capabilities = ["read"]
+              }
+              HCL
+              vault write auth/kubernetes/role/platform-billing-production-eso \
+                bound_service_account_names=platform-billing-production-secrets \
+                bound_service_account_namespaces=billing-production \
+                audience=vault \
+                token_policies=platform-billing-production-eso \
+                token_ttl=15m token_max_ttl=1h
+          env:
+            - name: VAULT_ADDR
+              value: http://vault.vault.svc.cluster.local:8200
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 200m
+              memory: 96Mi
+          volumeMounts:
+            - name: bootstrap-credential
+              mountPath: /vault-bootstrap
+              readOnly: true
+      volumes:
+        - name: bootstrap-credential
+          secret:
+            secretName: vault-root-token
+            defaultMode: 0440
+            items:
+              - key: VAULT_TOKEN
+                path: VAULT_TOKEN
