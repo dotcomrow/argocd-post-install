@@ -39,6 +39,12 @@ spec:
               path "secret/data/keycloak-client-secret-platform-billing-production" {
                 capabilities = ["read"]
               }
+              path "secret/data/platform-billing-production-directus-token" {
+                capabilities = ["read"]
+              }
+              path "secret/data/platform-billing-production-test-emails" {
+                capabilities = ["read"]
+              }
               HCL
               vault write auth/kubernetes/role/platform-billing-production-eso \
                 bound_service_account_names=platform-billing-production-secrets \
