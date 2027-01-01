@@ -36,6 +36,9 @@ spec:
               path "secret/data/platform-billing-production-stripe-webhook-secret" {
                 capabilities = ["read"]
               }
+              path "secret/data/keycloak-client-secret-platform-billing-production" {
+                capabilities = ["read"]
+              }
               HCL
               vault write auth/kubernetes/role/platform-billing-production-eso \
                 bound_service_account_names=platform-billing-production-secrets \
